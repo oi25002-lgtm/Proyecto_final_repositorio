@@ -18,7 +18,7 @@ archivos (RNF-06).
 | `frontend-angular/src/app/catalogo/` | Catálogo público: búsqueda, filtros, ficha y favoritos |
 | `frontend-angular/src/app/publicaciones/` | Envío de proyectos, Mis proyectos y notificaciones |
 | `frontend-angular/src/app/gestion/` | Panel del supervisor, estadísticas y panel del administrador |
-| `docker/` | Instalación con Docker. `db/01_tablas.sql` crea las tablas en orden y, al final, una vista, un trigger y una función de consulta; `db/02_datos.sql` carga los datos de prueba y `entregas/` trae los PDF y ZIP de ejemplo |
+| `docker/` | Instalación con Docker. `db/01_tablas.sql` crea las tablas en orden y, al final, un índice, una vista, un trigger, una función y un procedimiento; `db/02_datos.sql` carga los datos de prueba; `db/03_objetos.sql` agrega más vistas, funciones, triggers, procedimientos e índices y `entregas/` trae los PDF y ZIP de ejemplo |
 
 ## Instalación rápida (recomendada)
 
@@ -96,6 +96,7 @@ docker run -d --name postgres17 -e POSTGRES_PASSWORD=TU_CONTRASEÑA -p 5434:5432
 docker exec postgres17 psql -U postgres -c "CREATE DATABASE repositorio_db"
 Get-Content docker/db/01_tablas.sql | docker exec -i postgres17 psql -U postgres -d repositorio_db
 Get-Content docker/db/02_datos.sql | docker exec -i postgres17 psql -U postgres -d repositorio_db
+Get-Content docker/db/03_objetos.sql | docker exec -i postgres17 psql -U postgres -d repositorio_db
 New-Item -ItemType Directory -Force RepositorioApi/App_Data | Out-Null
 Copy-Item -Recurse docker/entregas RepositorioApi/App_Data/entregas
 ```

@@ -1570,3 +1570,45 @@ td select {
     flex-wrap: nowrap;
   }
 }
+
+/* Aviso flotante: visible sin importar dónde esté el usuario en la lista. */
+.aviso-flotante {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1000;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 14px 12px 18px;
+  border-radius: 14px;
+  color: #ffffff;
+  background: #10202f;
+  box-shadow: 0 10px 30px rgba(9, 22, 40, 0.35);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  animation: aviso-entrar 220ms ease-out;
+}
+
+.aviso-cerrar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@keyframes aviso-entrar {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}

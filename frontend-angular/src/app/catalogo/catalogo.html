@@ -490,3 +490,9 @@
     </section>
   </div>
 }
+@if (avisoFlotante()) {
+  <div class="aviso-flotante" role="status" aria-live="polite">
+    <span>{{ avisoFlotante() }}</span>
+    <button type="button" class="aviso-cerrar" (click)="cerrarAviso()" aria-label="Cerrar aviso">×</button>
+  </div>
+}

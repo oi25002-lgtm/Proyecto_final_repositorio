@@ -316,7 +316,7 @@ CREATE TABLE tbl_favorito (
 );
 
 -- Índice, vista, función, trigger y procedimiento.
--- La aplicación no los usa; se consultan directamente en la base.
+-- La API llama a sp_retirar_publicacion; los demás se consultan en la base.
 
 -- 24. ix_proyecto_publicacion_anio: filtra el catálogo y las estadísticas por publicación y año.
 CREATE INDEX ix_proyecto_publicacion_anio ON tbl_proyecto USING btree (estado_publicacion, anio);

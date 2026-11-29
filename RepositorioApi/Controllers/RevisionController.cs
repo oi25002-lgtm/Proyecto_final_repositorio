@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using RepositorioApi.Data;
 using RepositorioApi.Models;
 
@@ -134,7 +135,7 @@ public sealed class RevisionController : ControllerBase
         }
 
         var entrega = await _db.TblEntregas
-            .Include(item => item.IdProyectoNavigation)
+            .AsNoTracking()
             .FirstOrDefaultAsync(item => item.IdEntrega == idEntrega, cancellationToken);
         if (entrega is null)
         {
@@ -151,25 +152,18 @@ public sealed class RevisionController : ControllerBase
             return Conflict(new { mensaje = "No puedes revisar una entrega que enviaste tú; debe revisarla otro supervisor." });
         }
 
-        entrega.EstadoEntrega = "en_revision";
-        entrega.IdUsuarioRevisa = idSupervisor;
-
-        _db.TblHistorials.Add(new TblHistorial
+        // El procedimiento cambia el estado, registra el historial y avisa al solicitante.
+        try
         {
-            IdUsuario = idSupervisor,
-            IdProyecto = entrega.IdProyecto,
-            Accion = "revisión",
-            Detalle = "El supervisor empezó a revisar la entrega."
-        });
-
-        _db.TblNotificacions.Add(new TblNotificacion
+            await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"CALL sp_iniciar_revision({idEntrega}, {idSupervisor})",
+                cancellationToken);
+        }
+        catch (PostgresException error) when (error.SqlState == PostgresErrorCodes.RaiseException)
         {
-            IdEntrega = entrega.IdEntrega,
-            IdUsuarioDestino = entrega.IdUsuarioEnvia,
-            Mensaje = "Tu entrega «" + entrega.IdProyectoNavigation.Titulo + "» está en revisión."
-        });
+            return Conflict(new { mensaje = error.MessageText });
+        }
 
-        await _db.SaveChangesAsync(cancellationToken);
         return Ok(new { mensaje = "La entrega quedó en revisión." });
     }
 
@@ -535,6 +529,7 @@ public sealed class RevisionController : ControllerBase
         }
 
         var proyecto = await _db.TblProyectos
+            .AsNoTracking()
             .FirstOrDefaultAsync(item => item.IdProyecto == idProyecto, cancellationToken);
 
         if (proyecto is null)
@@ -547,17 +542,20 @@ public sealed class RevisionController : ControllerBase
             return Conflict(new { mensaje = "Solo se puede retirar una publicación vigente." });
         }
 
-        proyecto.EstadoPublicacion = "retirado";
-        proyecto.EsDestacado = false;
-        proyecto.FechaActualizacion = AhoraUtc();
+        // El retiro y el aviso al solicitante se guardan juntos o no se guarda ninguno.
+        await using var transaccion = await _db.Database.BeginTransactionAsync(cancellationToken);
 
-        _db.TblHistorials.Add(new TblHistorial
+        // El procedimiento retira el trabajo, quita el destacado y guarda el motivo en el historial.
+        try
         {
-            IdUsuario = idSupervisor,
-            IdProyecto = idProyecto,
-            Accion = "retiro",
-            Detalle = motivo
-        });
+            await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"CALL sp_retirar_publicacion({idProyecto}, {idSupervisor}, {motivo})",
+                cancellationToken);
+        }
+        catch (PostgresException error) when (error.SqlState == PostgresErrorCodes.RaiseException)
+        {
+            return Conflict(new { mensaje = error.MessageText });
+        }
 
         // Avisa al solicitante.
         var entrega = await _db.TblEntregas
@@ -576,6 +574,7 @@ public sealed class RevisionController : ControllerBase
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+        await transaccion.CommitAsync(cancellationToken);
 
         return Ok(new { mensaje = "La publicación se retiró del catálogo." });
     }

@@ -94,11 +94,9 @@ public sealed class NotificacionesController : ControllerBase
             return Unauthorized();
         }
 
-        await _db.TblNotificacions
-            .Where(item => item.IdUsuarioDestino == idUsuario && item.FechaLectura == null)
-            .ExecuteUpdateAsync(
-                cambios => cambios.SetProperty(item => item.FechaLectura, AhoraUtc()),
-                cancellationToken);
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"CALL sp_marcar_notificaciones_leidas({idUsuario})",
+            cancellationToken);
 
         return NoContent();
     }

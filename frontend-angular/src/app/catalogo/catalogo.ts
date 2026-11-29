@@ -64,6 +64,20 @@ export class Catalogo implements OnInit {
   /** Cargó bien, pero no hay trabajos publicados. */
   readonly sinTrabajos = computed(() => !this.cargandoCatalogo() && !this.errorCarga() && this.publicWorks().length === 0);
   readonly actionNotice = model('');
+  /** Aviso flotante: se ve aunque el usuario esté abajo en la lista. */
+  readonly avisoFlotante = signal('');
+  private temporizadorAviso?: ReturnType<typeof setTimeout>;
+
+  mostrarAviso(mensaje: string, duracionMs = 4000): void {
+    this.avisoFlotante.set(mensaje);
+    clearTimeout(this.temporizadorAviso);
+    this.temporizadorAviso = setTimeout(() => this.avisoFlotante.set(''), duracionMs);
+  }
+
+  cerrarAviso(): void {
+    clearTimeout(this.temporizadorAviso);
+    this.avisoFlotante.set('');
+  }
 
   readonly query = signal('');
   readonly searchScope = signal('all');
@@ -517,7 +531,7 @@ export class Catalogo implements OnInit {
 
   toggleFavoritesOnly(): void {
     if (!this.conSesion) {
-      this.actionNotice.set('Inicia sesión para guardar y ver tus favoritos.');
+      this.mostrarAviso('Inicia sesión para guardar y ver tus favoritos.');
       return;
     }
     this.favoritesOnly.set(!this.favoritesOnly());
@@ -553,7 +567,7 @@ export class Catalogo implements OnInit {
 
   toggleFavorite(id: number): void {
     if (!this.conSesion) {
-      this.actionNotice.set('Inicia sesión para guardar y ver tus favoritos.');
+      this.mostrarAviso('Inicia sesión para guardar y ver tus favoritos.');
       return;
     }
     const anterior = this.favoriteIds();
@@ -566,7 +580,7 @@ export class Catalogo implements OnInit {
     peticion.subscribe({
       error: () => {
         this.favoriteIds.set(anterior);
-        this.actionNotice.set('No se pudo actualizar tus favoritos. Inténtalo de nuevo.');
+        this.mostrarAviso('No se pudo actualizar tus favoritos. Inténtalo de nuevo.');
       }
     });
   }
@@ -586,9 +600,9 @@ export class Catalogo implements OnInit {
     const link = `${globalThis.location.origin}${globalThis.location.pathname}#trabajo-${work.id}`;
     try {
       await globalThis.navigator.clipboard.writeText(link);
-      this.actionNotice.set('Enlace de la ficha copiado. Solo permite abrir una publicación vigente.');
+      this.mostrarAviso('Enlace de la ficha copiado. Solo permite abrir una publicación vigente.');
     } catch {
-      this.actionNotice.set(`Copia este enlace público: ${link}`);
+      this.mostrarAviso(`Copia este enlace público: ${link}`, 12000);
     }
   }
 
